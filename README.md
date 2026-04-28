@@ -15,6 +15,7 @@ It is useful when you need a clean list of direct media links for archiving, ins
 - Exports results as `media-urls.txt`
 - Can copy the latest result to the clipboard
 - Can open all exported URLs in background tabs
+- Can start downloads for all exported media URLs
 
 ## Installation
 
@@ -34,9 +35,11 @@ The extension icon should appear in the Chrome toolbar after installation.
 2. Click the **Media URL Exporter** extension icon.
 3. Choose whether to include videos, images, or both.
 4. Choose whether to check URL availability and keep only the clearest version.
-5. Click **Export TXT**.
+5. Click **Download All**, **Open All**, or **Export TXT**.
 
 The exported text file includes the source page, export time, selected media types, candidate count, skipped missing URLs, removed lower-quality variants, and the final numbered URL list.
+
+Downloaded media files are saved through Chrome's download manager under a `media-url-exporter/` folder.
 
 ## Permissions
 

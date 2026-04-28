@@ -4,78 +4,189 @@
   <meta charset="utf-8" />
   <style>
     :root {
+      --accent: #007aff;
+      --accent-strong: #006ee6;
+      --bg: #f5f5f7;
+      --border: rgba(60, 60, 67, 0.18);
+      --muted: rgba(60, 60, 67, 0.68);
+      --panel: rgba(255, 255, 255, 0.78);
+      --panel-strong: #ffffff;
+      --status-bg: rgba(0, 122, 255, 0.08);
+      --text: #1d1d1f;
       color-scheme: light dark;
     }
 
     body {
+      background: var(--bg);
       box-sizing: border-box;
+      color: var(--text);
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       margin: 0;
-      padding: 14px;
-      width: 330px;
+      padding: 18px;
+      width: 360px;
     }
 
     .header {
       align-items: center;
       display: flex;
-      gap: 10px;
-      margin-bottom: 12px;
+      gap: 12px;
+      margin-bottom: 14px;
     }
 
     .header img {
-      height: 28px;
-      width: 28px;
+      border-radius: 8px;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.14);
+      height: 40px;
+      width: 40px;
     }
 
     h1 {
-      font-size: 15px;
+      font-size: 16px;
       line-height: 1.2;
       margin: 0;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 2px;
+    }
+
+    .section-title {
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 650;
+      letter-spacing: 0.03em;
+      margin: 0 0 8px;
+      text-transform: uppercase;
     }
 
     .options {
       display: grid;
       gap: 8px;
-      margin-bottom: 12px;
+      margin-bottom: 14px;
     }
 
     label {
-      align-items: flex-start;
+      align-items: center;
       display: flex;
       font-size: 13px;
       gap: 8px;
-      line-height: 1.35;
+      line-height: 1.3;
     }
 
-    input {
-      margin-top: 2px;
+    input[type="checkbox"] {
+      accent-color: var(--accent);
     }
 
     .media-types {
       display: grid;
-      gap: 8px;
+      gap: 10px;
       grid-template-columns: 1fr 1fr;
-      margin-bottom: 12px;
+      margin-bottom: 14px;
+    }
+
+    .media-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+      cursor: pointer;
+      min-height: 58px;
+      padding: 10px;
+      position: relative;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
+    }
+
+    .media-card:hover {
+      border-color: rgba(0, 122, 255, 0.36);
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.08);
+      transform: translateY(-1px);
+    }
+
+    .media-card:has(input:checked) {
+      background: rgba(0, 122, 255, 0.1);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.12);
+    }
+
+    .media-card input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .media-card svg {
+      color: var(--accent);
+      flex: 0 0 auto;
+      height: 20px;
+      width: 20px;
+    }
+
+    .media-label {
+      display: grid;
+      gap: 2px;
+    }
+
+    .media-label strong {
+      font-size: 13px;
+    }
+
+    .media-label span {
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .option-row {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 10px;
+    }
+
+    .option-row span {
+      flex: 1;
     }
 
     .actions {
       display: grid;
       gap: 8px;
-      grid-template-columns: 1fr 1fr 1fr;
+      grid-template-columns: 1fr 1fr;
     }
 
     button {
-      border: 1px solid #c9c9c9;
-      border-radius: 6px;
+      align-items: center;
+      background: var(--panel-strong);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
       cursor: pointer;
+      display: inline-flex;
       font: inherit;
+      font-size: 12px;
+      font-weight: 650;
+      gap: 6px;
+      justify-content: center;
       min-height: 36px;
-      padding: 8px 10px;
+      padding: 8px;
+      transition: background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
+    }
+
+    button svg {
+      height: 15px;
+      width: 15px;
+    }
+
+    button:hover:not(:disabled) {
+      border-color: rgba(0, 122, 255, 0.36);
+      box-shadow: 0 5px 14px rgba(0, 0, 0, 0.08);
+      transform: translateY(-1px);
     }
 
     button.primary {
-      background: #0a84ff;
-      border-color: #0a84ff;
+      background: linear-gradient(180deg, #0a84ff, var(--accent-strong));
+      border-color: var(--accent-strong);
+      box-shadow: 0 8px 18px rgba(0, 122, 255, 0.28);
       color: #fff;
     }
 
@@ -85,47 +196,117 @@
     }
 
     #status {
-      border-top: 1px solid #ddd;
-      font-size: 13px;
+      background: var(--status-bg);
+      border: 1px solid rgba(0, 122, 255, 0.16);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 12px;
       line-height: 1.35;
       margin-top: 12px;
-      padding-top: 10px;
+      padding: 9px 10px;
       white-space: pre-wrap;
+    }
+
+    #status:empty {
+      display: none;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #1c1c1e;
+        --border: rgba(235, 235, 245, 0.16);
+        --muted: rgba(235, 235, 245, 0.64);
+        --panel: rgba(44, 44, 46, 0.82);
+        --panel-strong: #2c2c2e;
+        --status-bg: rgba(10, 132, 255, 0.14);
+        --text: #f5f5f7;
+      }
+
+      .media-card:has(input:checked) {
+        background: rgba(10, 132, 255, 0.18);
+      }
     }
   </style>
 </head>
 <body>
   <div class="header">
     <img src="icons/icon-48.png" alt="" />
-    <h1>Media URL Exporter</h1>
+    <div>
+      <h1>Media URL Exporter</h1>
+      <div class="subtitle">Export direct media links from this page</div>
+    </div>
   </div>
 
+  <p class="section-title">Media Types</p>
   <div class="media-types">
-    <label>
+    <label class="media-card">
       <input id="include-videos" type="checkbox" checked />
-      <span>视频</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <rect x="3" y="5" width="18" height="14" rx="2"></rect>
+        <path d="m10 9 5 3-5 3V9z" fill="currentColor" stroke="none"></path>
+      </svg>
+      <span class="media-label">
+        <strong>Videos</strong>
+        <span>Video URLs</span>
+      </span>
     </label>
-    <label>
-      <input id="include-images" type="checkbox" checked />
-      <span>图片</span>
+    <label class="media-card">
+      <input id="include-images" type="checkbox" />
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <rect x="3" y="5" width="18" height="14" rx="2"></rect>
+        <circle cx="8.5" cy="10" r="1.5"></circle>
+        <path d="m21 15-5-5L5 19"></path>
+      </svg>
+      <span class="media-label">
+        <strong>Images</strong>
+        <span>Image URLs</span>
+      </span>
     </label>
   </div>
 
+  <p class="section-title">Filters</p>
   <div class="options">
-    <label>
+    <label class="option-row">
       <input id="check-existing" type="checkbox" checked />
-      <span>检测 URL 是否真的存在</span>
+      <span>Verify URLs before using them</span>
     </label>
-    <label>
+    <label class="option-row">
       <input id="best-only" type="checkbox" checked />
-      <span>同一媒体只保留最清晰版本</span>
+      <span>Keep only the highest-quality variant</span>
     </label>
   </div>
 
   <div class="actions">
-    <button id="export" class="primary">导出 TXT</button>
-    <button id="open-all">打开全部</button>
-    <button id="copy" disabled>复制结果</button>
+    <button id="download-all" class="primary" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M12 3v12"></path>
+        <path d="m7 10 5 5 5-5"></path>
+        <rect x="4" y="17" width="16" height="4" rx="1"></rect>
+      </svg>
+      Download All
+    </button>
+    <button id="open-all" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M7 7h10v10"></path>
+        <path d="M7 17 17 7"></path>
+      </svg>
+      Open All
+    </button>
+    <button id="export" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M12 3v12"></path>
+        <path d="m7 10 5 5 5-5"></path>
+        <path d="M5 21h14"></path>
+      </svg>
+      Export TXT
+    </button>
+    <button id="copy" type="button" disabled>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <rect x="9" y="9" width="11" height="11" rx="2"></rect>
+        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+      </svg>
+      Copy Result
+    </button>
   </div>
 
   <div id="status"></div>

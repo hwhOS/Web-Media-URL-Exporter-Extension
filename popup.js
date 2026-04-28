@@ -1,6 +1,7 @@
 const statusEl = document.getElementById("status");
 const exportButton = document.getElementById("export");
 const openAllButton = document.getElementById("open-all");
+const downloadAllButton = document.getElementById("download-all");
 const copyButton = document.getElementById("copy");
 const includeVideosEl = document.getElementById("include-videos");
 const includeImagesEl = document.getElementById("include-images");
@@ -12,6 +13,7 @@ const IMAGE_EXTENSIONS = ["jpg", "jpeg", "png", "gif", "webp", "avif", "heic", "
 
 let lastContent = "";
 let lastUrls = [];
+let busy = false;
 
 includeVideosEl.addEventListener("change", resetCachedResult);
 includeImagesEl.addEventListener("change", resetCachedResult);
@@ -21,11 +23,10 @@ bestOnlyEl.addEventListener("change", resetCachedResult);
 exportButton.addEventListener("click", async () => {
   try {
     setBusy(true);
-    statusEl.textContent = "扫描中...";
-    copyButton.disabled = true;
-    openAllButton.disabled = true;
+    statusEl.textContent = "Scanning page...";
     lastContent = "";
     lastUrls = [];
+    updateActionButtons();
 
     const exportResult = await buildExportContent();
 
@@ -39,28 +40,18 @@ exportButton.addEventListener("click", async () => {
     const dataUrl =
       "data:text/plain;charset=utf-8," + encodeURIComponent(lastContent);
 
-    chrome.downloads.download(
-      {
-        url: dataUrl,
-        filename: "media-urls.txt",
-        saveAs: true
-      },
-      () => {
-        if (chrome.runtime.lastError) {
-          statusEl.textContent = "下载失败：\n" + chrome.runtime.lastError.message;
-          return;
-        }
+    await startDownload({
+      filename: "media-urls.txt",
+      saveAs: true,
+      url: dataUrl
+    });
 
-        copyButton.disabled = false;
-        openAllButton.disabled = false;
-        statusEl.textContent = [
-          `完成，已导出 ${exportResult.urls.length} 个 URL。`,
-          `候选 ${exportResult.candidateCount} 个，跳过不存在 ${exportResult.missingCount} 个，清晰度去重 ${exportResult.removedLowerQualityCount} 个。`
-        ].join("\n");
-      }
-    );
+    statusEl.textContent = [
+      `Exported ${exportResult.urls.length} URLs.`,
+      `Candidates: ${exportResult.candidateCount}. Skipped missing: ${exportResult.missingCount}. Removed lower-quality variants: ${exportResult.removedLowerQualityCount}.`
+    ].join("\n");
   } catch (err) {
-    statusEl.textContent = "出错：\n" + err.message;
+    statusEl.textContent = "Error:\n" + err.message;
     console.error(err);
   } finally {
     setBusy(false);
@@ -70,7 +61,7 @@ exportButton.addEventListener("click", async () => {
 openAllButton.addEventListener("click", async () => {
   try {
     setBusy(true);
-    statusEl.textContent = "准备打开 output URL...";
+    statusEl.textContent = "Preparing exported URLs...";
 
     let urls = lastUrls;
 
@@ -84,14 +75,46 @@ openAllButton.addEventListener("click", async () => {
       lastContent = exportResult.content;
       lastUrls = exportResult.urls;
       urls = exportResult.urls;
-      copyButton.disabled = false;
+      updateActionButtons();
     }
 
-    statusEl.textContent = `正在打开 ${urls.length} 个 tab...`;
+    statusEl.textContent = `Opening ${urls.length} tabs...`;
     await openUrlsInTabs(urls);
-    statusEl.textContent = `已打开 ${urls.length} 个 tab。`;
+    statusEl.textContent = `Opened ${urls.length} tabs.`;
   } catch (err) {
-    statusEl.textContent = "打开失败：\n" + err.message;
+    statusEl.textContent = "Open failed:\n" + err.message;
+    console.error(err);
+  } finally {
+    setBusy(false);
+  }
+});
+
+downloadAllButton.addEventListener("click", async () => {
+  try {
+    setBusy(true);
+    statusEl.textContent = "Preparing media downloads...";
+
+    let urls = lastUrls;
+
+    if (!urls.length) {
+      const exportResult = await buildExportContent();
+
+      if (!exportResult) {
+        return;
+      }
+
+      lastContent = exportResult.content;
+      lastUrls = exportResult.urls;
+      urls = exportResult.urls;
+      updateActionButtons();
+    }
+
+    await downloadUrls(urls, (downloaded, total) => {
+      statusEl.textContent = `Starting downloads... ${downloaded}/${total}`;
+    });
+    statusEl.textContent = `Started ${urls.length} media downloads.`;
+  } catch (err) {
+    statusEl.textContent = "Download failed:\n" + err.message;
     console.error(err);
   } finally {
     setBusy(false);
@@ -101,15 +124,15 @@ openAllButton.addEventListener("click", async () => {
 copyButton.addEventListener("click", async () => {
   try {
     if (!lastContent) {
-      statusEl.textContent = "请先导出一次，再复制结果。";
+      statusEl.textContent = "Export or scan URLs before copying the result.";
       return;
     }
 
     await navigator.clipboard.writeText(lastContent);
-    statusEl.textContent = "已复制到剪贴板。";
+    statusEl.textContent = "Copied to clipboard.";
     copyButton.disabled = false;
   } catch (err) {
-    statusEl.textContent = "复制失败：\n" + err.message;
+    statusEl.textContent = "Copy failed:\n" + err.message;
     console.error(err);
   }
 });
@@ -132,7 +155,7 @@ async function buildExportContent() {
   const candidates = [...new Set(results.flatMap(r => r.result || []))].sort();
 
   if (!candidates.length) {
-    statusEl.textContent = "没有发现媒体 URL。";
+    statusEl.textContent = "No media URLs found.";
     return null;
   }
 
@@ -141,21 +164,21 @@ async function buildExportContent() {
   let missingCount = 0;
 
   if (checkExistingEl.checked) {
-    statusEl.textContent = `发现 ${candidates.length} 个候选 URL，正在检测是否存在...`;
+    statusEl.textContent = `Found ${candidates.length} candidate URLs. Verifying availability...`;
 
     urls = await filterExistingMediaUrls(
       candidates,
       mediaOptions,
       mediaInfoByUrl,
       (checked, total) => {
-        statusEl.textContent = `正在检测是否存在... ${checked}/${total}`;
+        statusEl.textContent = `Verifying availability... ${checked}/${total}`;
       }
     );
 
     missingCount = candidates.length - urls.length;
 
     if (!urls.length) {
-      statusEl.textContent = "发现了候选 URL，但检测后没有可访问的媒体。";
+      statusEl.textContent = "Candidate URLs were found, but none were verified as accessible media.";
       return null;
     }
   }
@@ -197,7 +220,7 @@ function getSelectedMediaOptions() {
   const includeImages = includeImagesEl.checked;
 
   if (!includeVideos && !includeImages) {
-    statusEl.textContent = "请至少选择视频或图片。";
+    statusEl.textContent = "Select at least one media type.";
     return null;
   }
 
@@ -218,18 +241,25 @@ function getMediaTypeLabel(mediaOptions) {
 }
 
 function setBusy(isBusy) {
-  exportButton.disabled = isBusy;
-  openAllButton.disabled = isBusy;
-  includeVideosEl.disabled = isBusy;
-  includeImagesEl.disabled = isBusy;
-  checkExistingEl.disabled = isBusy;
-  bestOnlyEl.disabled = isBusy;
+  busy = isBusy;
+  includeVideosEl.disabled = busy;
+  includeImagesEl.disabled = busy;
+  checkExistingEl.disabled = busy;
+  bestOnlyEl.disabled = busy;
+  updateActionButtons();
+}
+
+function updateActionButtons() {
+  exportButton.disabled = busy;
+  openAllButton.disabled = busy;
+  downloadAllButton.disabled = busy;
+  copyButton.disabled = busy || !lastContent;
 }
 
 function resetCachedResult() {
   lastContent = "";
   lastUrls = [];
-  copyButton.disabled = true;
+  updateActionButtons();
 }
 
 async function openUrlsInTabs(urls) {
@@ -245,6 +275,59 @@ async function openUrlsInTabs(urls) {
       });
     });
   }
+}
+
+async function downloadUrls(urls, onProgress) {
+  const total = urls.length;
+
+  for (const [index, url] of urls.entries()) {
+    const filename = buildDownloadFilename(url, index);
+
+    await startDownload({
+      conflictAction: "uniquify",
+      filename,
+      saveAs: false,
+      url
+    });
+
+    onProgress?.(index + 1, total);
+  }
+}
+
+function startDownload(options) {
+  return new Promise((resolve, reject) => {
+    chrome.downloads.download(options, () => {
+      if (chrome.runtime.lastError) {
+        reject(new Error(chrome.runtime.lastError.message));
+        return;
+      }
+
+      resolve();
+    });
+  });
+}
+
+function buildDownloadFilename(url, index) {
+  const fallbackName = `media-${String(index + 1).padStart(3, "0")}`;
+
+  try {
+    const parsed = new URL(url);
+    const rawName = decodeURIComponent(parsed.pathname.split("/").pop() || fallbackName);
+    const cleanName = sanitizeFilename(rawName) || fallbackName;
+
+    return `media-url-exporter/${String(index + 1).padStart(3, "0")}-${cleanName}`;
+  } catch {
+    return `media-url-exporter/${fallbackName}`;
+  }
+}
+
+function sanitizeFilename(filename) {
+  return filename
+    .replace(/[<>:"/\\|?*\x00-\x1F]/g, "-")
+    .replace(/\s+/g, " ")
+    .replace(/^\.+$/, "")
+    .trim()
+    .slice(0, 180);
 }
 
 async function filterExistingMediaUrls(urls, mediaOptions, mediaInfoByUrl, onProgress) {
