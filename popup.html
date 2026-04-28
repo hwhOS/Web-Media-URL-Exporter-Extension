@@ -1,0 +1,134 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <style>
+    :root {
+      color-scheme: light dark;
+    }
+
+    body {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      margin: 0;
+      padding: 14px;
+      width: 330px;
+    }
+
+    .header {
+      align-items: center;
+      display: flex;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .header img {
+      height: 28px;
+      width: 28px;
+    }
+
+    h1 {
+      font-size: 15px;
+      line-height: 1.2;
+      margin: 0;
+    }
+
+    .options {
+      display: grid;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    label {
+      align-items: flex-start;
+      display: flex;
+      font-size: 13px;
+      gap: 8px;
+      line-height: 1.35;
+    }
+
+    input {
+      margin-top: 2px;
+    }
+
+    .media-types {
+      display: grid;
+      gap: 8px;
+      grid-template-columns: 1fr 1fr;
+      margin-bottom: 12px;
+    }
+
+    .actions {
+      display: grid;
+      gap: 8px;
+      grid-template-columns: 1fr 1fr 1fr;
+    }
+
+    button {
+      border: 1px solid #c9c9c9;
+      border-radius: 6px;
+      cursor: pointer;
+      font: inherit;
+      min-height: 36px;
+      padding: 8px 10px;
+    }
+
+    button.primary {
+      background: #0a84ff;
+      border-color: #0a84ff;
+      color: #fff;
+    }
+
+    button:disabled {
+      cursor: default;
+      opacity: 0.55;
+    }
+
+    #status {
+      border-top: 1px solid #ddd;
+      font-size: 13px;
+      line-height: 1.35;
+      margin-top: 12px;
+      padding-top: 10px;
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <img src="icons/icon-48.png" alt="" />
+    <h1>Media URL Exporter</h1>
+  </div>
+
+  <div class="media-types">
+    <label>
+      <input id="include-videos" type="checkbox" checked />
+      <span>视频</span>
+    </label>
+    <label>
+      <input id="include-images" type="checkbox" checked />
+      <span>图片</span>
+    </label>
+  </div>
+
+  <div class="options">
+    <label>
+      <input id="check-existing" type="checkbox" checked />
+      <span>检测 URL 是否真的存在</span>
+    </label>
+    <label>
+      <input id="best-only" type="checkbox" checked />
+      <span>同一媒体只保留最清晰版本</span>
+    </label>
+  </div>
+
+  <div class="actions">
+    <button id="export" class="primary">导出 TXT</button>
+    <button id="open-all">打开全部</button>
+    <button id="copy" disabled>复制结果</button>
+  </div>
+
+  <div id="status"></div>
+  <script src="popup.js"></script>
+</body>
+</html>
